@@ -13,6 +13,8 @@ sealed class Settings
     public string BackgroundPathAntigravity { get; set; } = "";
     public string BackgroundPathDeepSeekHarness { get; set; } = "";
     public string Fit { get; set; } = "cover";      // cover | fill
+    public string Anchor { get; set; } = "center";   // cover crop anchor: center | right
+    public string AnchorCodex { get; set; } = "right"; // Codex wallpapers keep the right-side character in frame
     public double Wash { get; set; } = 0.55;         // 0..1 blend of wallpaper toward app's own background color
     public double BlurPx { get; set; } = 0;
     public bool Animate { get; set; } = true;
@@ -61,6 +63,9 @@ sealed class Settings
 
     public int EffectiveTolerance(TargetApp app) =>
         app == TargetApp.T3Code ? Math.Max(KeyTolerance, 4) : KeyTolerance;
+
+    public bool AnchorRightFor(TargetApp app) =>
+        (app == TargetApp.Codex && !string.IsNullOrEmpty(AnchorCodex) ? AnchorCodex : Anchor) == "right";
 
     public static Settings Load() => LoadFrom(Dir, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
 

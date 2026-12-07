@@ -58,7 +58,7 @@ static unsafe class Snapshot
             if (kind == FrameKind.Dialog && key is { } k) keys = new BackgroundKeys(new[] { k }, keys.Keyed, keys.Radii, keys.Panel, keys.Pane);
         }
         using var wall = Wallpaper.Load(s.BackgroundPath);
-        var prep = wall.Prepare(w, h, s.Fit, s.BlurPx);
+        var prep = wall.Prepare(w, h, s.Fit, s.BlurPx, s.AnchorRightFor(app));
         renderer.SetKeys(keys, s.EffectiveTolerance(app));
         renderer.SetCalm(s.Calm);
         renderer.SetWash(s.Wash);

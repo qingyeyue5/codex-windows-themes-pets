@@ -720,7 +720,8 @@ sealed unsafe class Backdrop : IDisposable
             {
                 var p = _prepTask.Result;
                 if (p.Source == _wall && p.Width == _renderer.Width && p.Height == _renderer.Height &&
-                    p.Fit == _settings.Fit && p.BlurPx == _settings.BlurPx) _prepared = p;
+                    p.Fit == _settings.Fit && p.BlurPx == _settings.BlurPx &&
+                    p.AnchorRight == _settings.AnchorRightFor(_app)) _prepared = p;
             }
             else if (_prepTask.IsFaulted) Log($"[{_appName}] wallpaper prepare failed: " + _prepTask.Exception?.GetBaseException().Message);
             _prepTask = null;
@@ -730,7 +731,7 @@ sealed unsafe class Backdrop : IDisposable
             var wall = _wall;
             var s = _settings;
             int w = _renderer.Width, h = _renderer.Height;
-            _prepTask = Task.Run(() => wall.Prepare(w, h, s.Fit, s.BlurPx));
+            _prepTask = Task.Run(() => wall.Prepare(w, h, s.Fit, s.BlurPx, s.AnchorRightFor(_app)));
             _prepTask.ContinueWith(_ => _wake.Set());
         }
 

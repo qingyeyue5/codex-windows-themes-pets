@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace Backdrop;
 
 sealed record PreparedWallpaper(Wallpaper Source, uint[][] Frames, int SmallWidth, int SmallHeight,
-    int Width, int Height, string Fit, double BlurPx);
+    int Width, int Height, string Fit, double BlurPx, bool AnchorRight);
 
 sealed class Wallpaper : IDisposable
 {
@@ -67,7 +67,7 @@ sealed class Wallpaper : IDisposable
     }
 
     // Thread-safe: locks each source Bitmap only while scaling into the destination frame.
-    public PreparedWallpaper Prepare(int w, int h, string fit, double blurPx)
+    public PreparedWallpaper Prepare(int w, int h, string fit, double blurPx, bool anchorRight = false)
     {
         int scale = Math.Max(1, (int)Math.Ceiling(Math.Max(w, h) / 480.0));
         int sw = Math.Max(1, w / scale), sh = Math.Max(1, h / scale);
@@ -87,21 +87,24 @@ sealed class Wallpaper : IDisposable
                 lock (_sourceLock)
                 {
                     var src = _source[i];
-                    RectangleF from = fit == "fill" ? new RectangleF(0, 0, src.Width, src.Height) : CoverRect(src.Width, src.Height, sw, sh);
+                    RectangleF from = fit == "fill" ? new RectangleF(0, 0, src.Width, src.Height) : CoverRect(src.Width, src.Height, sw, sh, anchorRight);
                     g.DrawImage(src, new Rectangle(0, 0, sw, sh), from.X, from.Y, from.Width, from.Height, GraphicsUnit.Pixel, attrs);
                 }
             }
             if (radius > 0) BoxBlur(px, sw, sh, radius, 3);
             frames[i] = px;
         }
-        return new PreparedWallpaper(this, frames, sw, sh, w, h, fit, blurPx);
+        return new PreparedWallpaper(this, frames, sw, sh, w, h, fit, blurPx, anchorRight);
     }
 
-    static RectangleF CoverRect(int iw, int ih, int w, int h)
+    static RectangleF CoverRect(int iw, int ih, int w, int h, bool anchorRight)
     {
         float s = Math.Max((float)w / iw, (float)h / ih);
         float cw = w / s, ch = h / s;
-        return new RectangleF((iw - cw) / 2, (ih - ch) / 2, cw, ch);
+        // Anchor the crop to the right edge when the window is narrower than the image, so a
+        // character on the right stays in frame; widening the window reveals more of the left.
+        float x = anchorRight ? iw - cw : (iw - cw) / 2;
+        return new RectangleF(x, (ih - ch) / 2, cw, ch);
     }
 
     public static void Wash(uint[] src, uint[] dst, uint color, double amount)

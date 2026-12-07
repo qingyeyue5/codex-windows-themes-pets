@@ -26,6 +26,7 @@ git clone https://github.com/qingyeyue5/codex-windows-themes-pets.git (Join-Path
 - 新增 **Gemini**、**Antigravity**、**DeepSeek Harness** 三个目标（都是 Electron，窗口类同为 `Chrome_WidgetWin_1`）
 - 每个应用可单独配置壁纸：`BackgroundPathClaude` / `Codex` / `Gemini` / `Antigravity` / `DeepSeekHarness` / `T3Code`，留空时回退到共用的 `BackgroundPath`
 - 放宽深色主题识别，并为 DeepSeek Harness 增加 `DetectDeepSeek`：它的主题底色是深海军蓝 `#0A1422` 而不是中性灰；按左/中/右三段采样取最暗的主题色做抠色键，整个窗口（侧边栏 + 对话区）都会透出壁纸
+- 封面裁切支持右对齐：`Anchor`（全局，默认 `center`）和 `AnchorCodex`（默认 `right`），窗口变窄时保留画面右侧的人物，窗口拉宽后逐步露出左侧
 - 空闲优化：没有程序挂载时降频、释放壁纸/捕获/D3D 资源、回收工作集
 - 其余渲染、洗色、calm、GPU/CPU 逻辑没有改
 

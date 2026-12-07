@@ -186,12 +186,35 @@ static unsafe class KeyDetector
         int tol = app == TargetApp.T3Code ? 4 : 0;
         int now = found.Keys[0];
         if (current < 0) return IsThemeBackground(now, app) ? FrameKind.Page : FrameKind.Media;
-        if (HasDimmedBackdrop(rows, pitch, w, h, current)) return FrameKind.Dialog;
+        if (HasDimmedBackdrop(rows, pitch, w, h, current))
+            return HasBrightPanel(rows, pitch, w, h, now) ? FrameKind.Dialog : FrameKind.Page;
         if (Compositor.Dist((now >> 16) & 255, (now >> 8) & 255, now & 255, current) <= tol) return FrameKind.Page;
         double overlay = OverlayRatio(rows, pitch, w, h, now, current, tol);
-        if (overlay >= 0.25) return FrameKind.Dialog;
+        if (overlay >= 0.25)
+            return HasBrightPanel(rows, pitch, w, h, now) ? FrameKind.Dialog : FrameKind.Page;
         if (overlay >= 0 || !IsThemeBackground(now, app) || !found.Panel) return FrameKind.Media;
         return FrameKind.Page;
+    }
+
+    // A dialog dims the page and puts a brighter surface on top. A uniform page that merely
+    // changed shade (a theme switch, or a loading frame followed by the page) has no such
+    // panel, so it must not stay classified as a dialog forever.
+    static bool HasBrightPanel(byte* rows, int pitch, int w, int h, int backdrop)
+    {
+        int limit = Math.Max((backdrop >> 16) & 255, Math.Max((backdrop >> 8) & 255, backdrop & 255)) + 12;
+        int bright = 0, total = 0;
+        for (int y = 0; y < h; y += 8)
+        {
+            byte* row = rows + (long)y * pitch;
+            for (int x = 0; x < w; x += 8)
+            {
+                byte* p = row + x * 4;
+                if (p[3] != 255) continue;
+                total++;
+                if (Math.Max(p[0], Math.Max(p[1], p[2])) > limit) bright++;
+            }
+        }
+        return total > 0 && bright * 100 >= total * 12;
     }
 
     static bool HasDimmedBackdrop(byte* rows, int pitch, int w, int h, int current)
