@@ -76,8 +76,25 @@ static unsafe class KeyDetector
 
         if (app == TargetApp.Codex)
         {
+            // The page surface lives in the content band; the top strip can be the window's
+            // title bar or a transient loading shade. Prefer a uniform content color that
+            // covers most of the window so the key follows the page, not the chrome.
+            int content = Dominant(rows, pitch, w / 4, w * 3 / 4, h, 7, 0.25, false) ?? -1;
+            if (content >= 0 && IsThemeBackground(content, TargetApp.Codex) &&
+                Compositor.Dist((content >> 16) & 255, (content >> 8) & 255, content & 255, top) > 0 &&
+                Share(rows, pitch, 0, w, h, 6, content, 0) >= 0.5)
+                top = content;
+
             Rect panel = FindPanel(rows, pitch, w, h, top);
             bool found = !panel.IsEmpty;
+            if (!found && Share(rows, pitch, 0, w, h, 6, top, 0) >= 0.4)
+            {
+                // 2026 Codex/ChatGPT paints the page edge-to-edge under its own title bar, so
+                // FindPanel rejects it (the surface starts at x=0). A key that covers most of
+                // the window is still a page, not a photo: key the whole window instead.
+                panel = new Rect(0, 0, w, h);
+                found = true;
+            }
             if (!blendSidebar && found)
                 return new BackgroundKeys(new[] { top }, panel, FindCorners(rows, pitch, panel, top), true);
 
